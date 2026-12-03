@@ -72,6 +72,86 @@ def seasonality_by_month(monthly):
 
 
 # MEMBER 4
+# Ensure these imports exist at top of file (skip any already present):
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+import logging
+logger = logging.getLogger(__name__)
+
+from src.acquisition import PROJECT_ROOT, check_column_types, load_raw_file
+
+Q2_PROCESSED = PROJECT_ROOT / "data" / "processed" / "integrated_monthly.csv"
+Q2_COLS = ["month", "avg_rate", "eop_rate", "inflation_pct"]
+
+
+# ---------------------------------------------------------------- Question 2
+def q2_load_monthly(path=Q2_PROCESSED, expected_rows=96):
+    """Load integrated monthly data; log row count and inflation NaN count."""
+    df = load_raw_file(path, Q2_COLS, parse_dates=["month"])
+    check_column_types(df, {"month": "date", "avg_rate": "numeric",
+                            "eop_rate": "numeric", "inflation_pct": "numeric"})
+    df = df.sort_values("month").reset_index(drop=True)
+    if df["month"].duplicated().any():
+        raise ValueError("Duplicate months in integrated_monthly.csv")
+    logger.info("Q2 rows=%d, inflation_pct NaN=%d", len(df), df["inflation_pct"].isna().sum())
+    if len(df) != expected_rows:
+        logger.warning("Q2 expected %d rows, found %d", expected_rows, len(df))
+    return df
+
+
+def q2_add_changes(df):
+    """Add avg_pct_change = avg_rate.pct_change() * 100."""
+    out = df.copy()
+    out["avg_pct_change"] = out["avg_rate"].pct_change() * 100
+    return out
+
+
+def q2_lag_table(df, x="avg_pct_change", y="inflation_pct", max_lag=6):
+    """Pearson/Spearman of peso change at t vs inflation at t+k, NaNs dropped pairwise.
+
+    Returns: lag, n_obs, pearson_r, pearson_p, spearman_rho, spearman_p.
+    """
+    missing = [c for c in (x, y) if c not in df.columns]
+    if missing:
+        raise ValueError(f"Missing columns {missing}; run q2_add_changes first")
+    rows = []
+    for k in range(max_lag + 1):
+        pair = pd.concat([df[x], df[y].shift(-k)], axis=1).dropna()
+        a, b = pair.iloc[:, 0], pair.iloc[:, 1]
+        if len(pair) < 3 or a.nunique() < 2 or b.nunique() < 2:
+            logger.warning("Q2 lag %d: insufficient valid pairs (n=%d)", k, len(pair))
+            rows.append((k, len(pair), *[np.nan] * 4))
+            continue
+        pr, pp = stats.pearsonr(a, b)
+        sr, sp = stats.spearmanr(a, b)
+        rows.append((k, len(pair), pr, pp, sr, sp))
+    return pd.DataFrame(rows, columns=["lag", "n_obs", "pearson_r", "pearson_p",
+                                       "spearman_rho", "spearman_p"])
+
+
+def q2_strongest_lag(table, col="pearson_r"):
+    """Lag with largest |col| (default Pearson r)."""
+    valid = table.dropna(subset=[col])
+    if valid.empty:
+        raise ValueError("No valid correlations to rank")
+    return int(valid.loc[valid[col].abs().idxmax(), "lag"])
+
+
+def run_question2(path=Q2_PROCESSED):
+    """Q2 pipeline -> (df_with_changes, lag_table, peak_lag). Prints table and peak."""
+    df = q2_add_changes(q2_load_monthly(path))
+    table = q2_lag_table(df)
+    peak = q2_strongest_lag(table)
+    peak_sp = q2_strongest_lag(table, "spearman_rho")
+    row = table.loc[table["lag"] == peak].iloc[0]
+    print(table.round(4).to_string(index=False))
+    print(f"\nStrongest lag (|Pearson r|): {peak} mo | r={row['pearson_r']:.3f}, "
+          f"p={row['pearson_p']:.4f}, n={int(row['n_obs'])}")
+    print(f"Strongest lag (|Spearman rho|): {peak_sp} mo")
+    logger.info("Q2 peak lag pearson=%d spearman=%d", peak, peak_sp)
+    return df, table, peak
 
 
 # MEMBER 5
