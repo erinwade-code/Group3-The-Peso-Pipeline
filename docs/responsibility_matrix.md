@@ -14,5 +14,7 @@ Member 3
 Member 4
 -
 
-Member 5
--
+Member 5: Gabriel B. Dolar
+- src\analysis.py (Question 3: rolling volatility, masked event windows, loop verification)
+- src\visualization.py (Question 3: volatility timeline & regime boxplot)
+- src\benchmark.py (loop vs. vectorized NumPy runtime benchmarks)

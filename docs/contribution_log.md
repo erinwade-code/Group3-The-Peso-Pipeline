@@ -13,5 +13,5 @@ Member 3
 Member 4
 -
 
-Member 5
--
+Member 5: Gabriel B. Dolar
+- m5-q3-analysis-benchmark branch: Q3 rolling volatility & event-window masking (src/analysis.py), Q3 plots (src/visualization.py), loop vs. NumPy benchmark (src/benchmark.py), notebook section, and docs
