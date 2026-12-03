@@ -1,8 +1,6 @@
 # MEMBER 2
 
 """Acquisition: load raw files, reshape the BSP/PSA layouts, check columns and types.
-
-Owner: Member 2. Files in data/raw/ are only read, never modified.
 """
 import hashlib
 import logging
