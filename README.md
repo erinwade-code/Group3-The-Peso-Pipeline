@@ -2,11 +2,11 @@
 DSA2 Programming for Data Science, Group 3
 
 ## Members
-Member 1: 
+Member 1: Neo Carl Jacinto
 Member 2: Erin Wade A. Acuna
-Member 3: 
-Member 4: 
-Member 5: 
+Member 3: Lance Wesley Santos
+Member 4: John Oswald Amon
+Member 5: Gabriel Dolar
 
 ## Python version
 3.x.x
