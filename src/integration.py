@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src import cleaning as source
+from src.acquisition import load_raw_file
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +25,14 @@ def _scope(df: pd.DataFrame, col: str) -> pd.DataFrame:
 
 def load_inputs() -> tuple[pd.DataFrame, ...]:
     """Return (daily, monthly, inflation, events) with normalised, in-scope keys."""
-    daily, monthly = source.load_bsp_daily(), source.load_bsp_monthly()
-    infl, events = source.load_inflation(), source.load_events()
+    daily = load_raw_file(PROCESSED_DIR / "daily_rates_cleaned.csv",
+                          ["date", "usd_php"], parse_dates=["date"])
+    monthly = load_raw_file(PROCESSED_DIR / "bsp_monthly_cleaned.csv",
+                          ["month", "avg_price", "eop_rate"], parse_dates=["month"])
+    infl = load_raw_file(PROCESSED_DIR / "inflation_cleaned.csv",
+                          ["month", "inflation_pct"], parse_dates=["month"])
+    events = load_raw_file(PROCESSED_DIR / "events_cleaned.csv",
+                          ["date", "event_type", "event_description", "event_severity"], parse_dates=["date"])
 
     daily["date"] = pd.to_datetime(daily["date"]).dt.normalize()
     events["date"] = pd.to_datetime(events["date"]).dt.normalize()
