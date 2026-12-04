@@ -28,7 +28,7 @@ def load_inputs() -> tuple[pd.DataFrame, ...]:
     daily = load_raw_file(PROCESSED_DIR / "daily_rates_cleaned.csv",
                           ["date", "usd_php"], parse_dates=["date"])
     monthly = load_raw_file(PROCESSED_DIR / "bsp_monthly_cleaned.csv",
-                          ["month", "avg_price", "eop_rate"], parse_dates=["month"])
+                          ["month", "avg_rate", "eop_rate"], parse_dates=["month"])
     infl = load_raw_file(PROCESSED_DIR / "inflation_cleaned.csv",
                           ["month", "inflation_pct"], parse_dates=["month"])
     events = load_raw_file(PROCESSED_DIR / "events_cleaned.csv",
