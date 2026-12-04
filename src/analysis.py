@@ -50,9 +50,17 @@ def linear_trend(df, rate_col="usd_php"):
 
     Returns (slope_php_per_year, intercept). Positive slope = weaker peso.
     """
-    years = (df["date"] - df["date"].min()).dt.days.to_numpy() / 365.25
-    slope, intercept = np.polyfit(years, df[rate_col].to_numpy(dtype=float), 1)
-    return slope, intercept
+    clean = df[["date", rate_col]].copy()
+    clean["date"] = pd.to_datetime(clean["date"])
+    clean[rate_col] = pd.to_numeric(clean[rate_col], errors="coerce")
+    clean = clean.dropna(subset=["date", rate_col])
+
+    if len(clean) < 2 or clean["date"].nunique() < 2:
+        raise ValueError("Need at least two valid observations to fit a linear trend.")
+
+    years = (clean["date"] - clean["date"].min()).dt.days.to_numpy(dtype=float) / 365.25
+    slope, intercept = np.polyfit(years, clean[rate_col].to_numpy(dtype=float), 1)
+    return float(slope), float(intercept)
 
 
 def seasonality_by_month(monthly):

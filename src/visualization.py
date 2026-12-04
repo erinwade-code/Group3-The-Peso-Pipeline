@@ -4,6 +4,7 @@ from pathlib import Path
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd 
 
 MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -17,12 +18,16 @@ def _save(fig, save_path):
 
 def plot_usdphp_trend(daily, rate_col="usd_php", save_path=None):
     """Line chart of the daily USD/PHP rate with a 365-day rolling average."""
+    df = daily.copy()
+    df["date"] = pd.to_datetime(df["date"])
+    df = df.sort_values("date")
+
     fig, ax = plt.subplots(figsize=(10, 5))
-    ax.plot(daily["date"], daily[rate_col], color="lightsteelblue", linewidth=0.8,
+    ax.plot(df["date"], df[rate_col], color="lightsteelblue", linewidth=0.8,
             label="Daily BSP reference rate")
-    smooth = daily.set_index("date")[rate_col].rolling("365D", min_periods=100).mean()
+    smooth = df.set_index("date")[rate_col].rolling("365D", min_periods=100).mean()
     ax.plot(smooth.index, smooth.values, color="navy", linewidth=2, label="365-day rolling average")
-    ax.set_title(f"USD/PHP reference rate, {daily['date'].min().year}-{daily['date'].max().year}")
+    ax.set_title(f"USD/PHP reference rate, {df['date'].min().year}-{df['date'].max().year}")
     ax.set_xlabel("Year")
     ax.set_ylabel("PHP per 1 USD (higher = weaker peso)")
     ax.grid(alpha=0.3)

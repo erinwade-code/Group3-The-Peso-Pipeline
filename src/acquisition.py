@@ -212,9 +212,13 @@ def load_inflation(path=RAW_DIR / "psa_inflation_monthly.xlsx",
 def load_events(path=RAW_DIR / "geopolitical_events_timeline.csv",
                 start_year=START_YEAR, end_year=END_YEAR):
     """Load the events CSV, restricted to start_year..end_year."""
+    if start_year > end_year:
+        raise ValueError(f"Invalid year range: {start_year}..{end_year}")
     df = load_raw_file(path, ["date", "event_type", "event_description", "event_severity"])
     check_column_types(df, {"date": "date", "event_severity": "numeric"})
     df = df.copy()
     df["date"] = pd.to_datetime(df["date"])
     df = df[(df["date"].dt.year >= start_year) & (df["date"].dt.year <= end_year)]
+    if df.empty:
+        raise ValueError(f"No events found for year range {start_year}..{end_year}")
     return df.sort_values("date").reset_index(drop=True)
