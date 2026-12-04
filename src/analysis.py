@@ -75,3 +75,86 @@ def seasonality_by_month(monthly):
 
 
 # MEMBER 5
+
+def rolling_volatility_numpy(log_returns, window=30):
+    """Compute 30-day rolling sample standard deviation using NumPy stride tricks."""
+    arr = np.asarray(log_returns, dtype=float)
+    n = len(arr)
+    out = np.full(n, np.nan, dtype=float)
+    if n < window:
+        return out
+    windows = np.lib.stride_tricks.sliding_window_view(arr, window_shape=window)
+    out[window - 1:] = np.std(windows, axis=1, ddof=1)
+    return out
+
+
+def event_window_mask_numpy(dates, event_dates, window_days=30):
+    """Vectorized NumPy masked event window: True if 0 <= (date - event_date) <= window_days."""
+    d_np = np.asarray(dates, dtype="datetime64[D]")
+    e_np = np.asarray(event_dates, dtype="datetime64[D]")
+    if len(e_np) == 0:
+        return np.zeros(len(d_np), dtype=bool)
+    diff_days = (d_np[:, None] - e_np[None, :]).astype("timedelta64[D]").astype(np.int64)
+    return np.any((diff_days >= 0) & (diff_days <= window_days), axis=1)
+
+
+def verify_event_window_mask(dates, event_dates, window_days=30):
+    """Verify the vectorized NumPy event mask against a simple Python loop."""
+    vec_mask = event_window_mask_numpy(dates, event_dates, window_days=window_days)
+    ev_list = list(pd.to_datetime(event_dates))
+    loop_mask = np.zeros(len(dates), dtype=bool)
+    for i, d in enumerate(pd.to_datetime(dates)):
+        for ed in ev_list:
+            if 0 <= (d - ed).days <= window_days:
+                loop_mask[i] = True
+                break
+    if not np.array_equal(vec_mask, loop_mask):
+        raise AssertionError("Vectorized event mask does not match reference Python loop")
+    return True
+
+
+def event_volatility_comparison(daily, events, rate_col="usd_php", window=30, horizon_days=30):
+    """Question 3: Compare 30-day rolling USD/PHP volatility in the 30 days after
+    geopolitical events against periods without events.
+    """
+    df = add_log_returns(daily, rate_col=rate_col) if "log_return" not in daily.columns else daily.sort_values("date").reset_index(drop=True).copy()
+
+    vol = np.full(len(df), np.nan, dtype=float)
+    vol[1:] = rolling_volatility_numpy(df["log_return"].to_numpy(dtype=float)[1:], window=window)
+    df["rolling_vol_30d"] = vol
+    df["rolling_vol_30d_pct"] = df["rolling_vol_30d"] * 100.0
+
+    ev = events.copy()
+    ev["date"] = pd.to_datetime(ev["date"])
+    ev = ev[(ev["date"] >= df["date"].min()) & (ev["date"] <= df["date"].max())].reset_index(drop=True)
+
+    verify_event_window_mask(df["date"], ev["date"], window_days=horizon_days)
+    df["post_event_30d"] = event_window_mask_numpy(df["date"], ev["date"], window_days=horizon_days)
+
+    valid = df.dropna(subset=["rolling_vol_30d_pct"]).copy()
+    post_ev = valid.loc[valid["post_event_30d"], "rolling_vol_30d_pct"]
+    non_ev = valid.loc[~valid["post_event_30d"], "rolling_vol_30d_pct"]
+
+    u_stat, p_val_u = stats.mannwhitneyu(post_ev, non_ev, alternative="two-sided")
+    t_stat, p_val_t = stats.ttest_ind(post_ev, non_ev, equal_var=False)
+
+    summary = pd.DataFrame({
+        "regime": ["Post-Event (0-30 days)", "Non-Event Periods"],
+        "n_days": [len(post_ev), len(non_ev)],
+        "mean_pct": [post_ev.mean(), non_ev.mean()],
+        "median_pct": [post_ev.median(), non_ev.median()],
+        "std_pct": [post_ev.std(ddof=1), non_ev.std(ddof=1)],
+        "iqr_pct": [
+            post_ev.quantile(0.75) - post_ev.quantile(0.25),
+            non_ev.quantile(0.75) - non_ev.quantile(0.25),
+        ],
+        "min_pct": [post_ev.min(), non_ev.min()],
+        "max_pct": [post_ev.max(), non_ev.max()],
+    })
+
+    return valid, ev, summary, {
+        "mann_whitney_u": float(u_stat),
+        "mann_whitney_p": float(p_val_u),
+        "welch_t": float(t_stat),
+        "welch_p": float(p_val_t),
+    }
