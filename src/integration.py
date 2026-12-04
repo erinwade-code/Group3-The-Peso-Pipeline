@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src import acquisition as source  # swap: from src import cleaning as source
+from src import cleaning as source
 
 logger = logging.getLogger(__name__)
 
