@@ -1,6 +1,10 @@
 
 Member 1: 
--
+- docs/data_dictionary.md
+- src/validation.py
+- tests/test_pipeline_fixes.py
+- tests/test_validation.py
+- requirements.txt
 
 Member 2: Erin Wade A. Acuna
 - data\raw
