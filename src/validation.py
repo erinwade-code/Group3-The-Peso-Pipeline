@@ -1,5 +1,4 @@
 # MEMBER 1
-# MEMBER 1
 """Validation: schema checks, custom exceptions, data integrity checks, and logging.
 
 Validates the four loaded datasets in The Peso Pipeline (BSP daily rates,
